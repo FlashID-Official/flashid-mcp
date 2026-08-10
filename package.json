@@ -1,8 +1,15 @@
 {
   "name": "flashid-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for the FlashID client — let AI agents manage browser profiles, proxies, folders and running browsers through the FlashID Local API",
-  "keywords": ["mcp", "modelcontextprotocol", "flashid", "antidetect", "browser", "automation"],
+  "keywords": [
+    "mcp",
+    "modelcontextprotocol",
+    "flashid",
+    "antidetect",
+    "browser",
+    "automation"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,7 +24,12 @@
     "flashid-mcp": "dist/index.js"
   },
   "main": "dist/index.js",
-  "files": ["dist", "README.md", "README.zh.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=18"
   },
