@@ -7,7 +7,7 @@ MCP (Model Context Protocol) server for the [FlashID](https://flashid.app) clien
 ## Requirements
 
 - The FlashID desktop app installed and running, with **Local API enabled** (FlashID → Settings → Local API)
-- Your FlashID **API key**
+- Your FlashID **API key** (FlashID → Settings → API Access)
 - Node.js ≥ 18 (`npx` comes with it)
 
 ## Setup

@@ -100,8 +100,8 @@ export class LocalApiClient {
 
 /** Extra guidance appended to specific business error codes. */
 const ERROR_HINTS: Record<number, string> = {
-  1001: 'API key not configured. Set FLASHID_API_KEY in your MCP server config (get your key in the FlashID app).',
-  1002: 'The API key is invalid or expired. Check FLASHID_API_KEY in your MCP server config.',
+  1001: 'API key not configured. Set FLASHID_API_KEY in your MCP server config (get your key in FlashID → Settings → API Access).',
+  1002: 'The API key is invalid or expired. Check FLASHID_API_KEY in your MCP server config (FlashID → Settings → API Access).',
   1003: 'Rate limited by your FlashID plan. Wait a moment and retry.',
 };
 

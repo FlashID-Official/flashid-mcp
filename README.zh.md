@@ -7,7 +7,7 @@
 ## 前置要求
 
 - 已安装并运行 FlashID 桌面客户端，且**已开启 Local API**（FlashID → 设置 → Local API）
-- 你的 FlashID **API Key**
+- 你的 FlashID **API Key**（FlashID → 设置 → API Access）
 - Node.js ≥ 18（自带 `npx`）
 
 ## 配置
