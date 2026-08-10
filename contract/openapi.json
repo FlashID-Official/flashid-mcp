@@ -337,12 +337,12 @@
       "get": {
         "tags": ["Proxies"],
         "summary": "Region tree",
-        "description": "Country / state / city tree used to pick a region for a rotating proxy.",
+        "description": "Country / state / city tree used to pick a region for a rotating proxy. When creating or updating a profile, use a country's `country_code` as `proxy.region`, a state's `proxy_val` as `proxy.state` and a city's `proxy_val` as `proxy.city`.",
         "operationId": "getRegionTree",
         "responses": {
           "200": {
             "description": "Success",
-            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/RegionCountry" } } } }] } } }
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "list": { "type": "array", "items": { "$ref": "#/components/schemas/RegionCountry" } } } } } }] } } }
           }
         }
       }
@@ -671,9 +671,9 @@
           "mode": { "type": "string", "enum": ["none", "static", "rotating"], "description": "none = no proxy (the default when omitted); static = bind a saved proxy; rotating = dynamic proxy." },
           "proxy_uuid": { "type": "string", "description": "Required when mode = static — uuid of an existing saved proxy (from List proxies)." },
           "type": { "type": "string", "enum": ["residential"], "description": "Used when mode = rotating. Only residential is supported (mobile not available yet)." },
-          "region": { "type": "string", "description": "Used when mode = rotating — country/region code from Region tree." },
-          "state": { "type": "string", "description": "Used when mode = rotating — optional sub-region." },
-          "city": { "type": "string", "description": "Used when mode = rotating — optional city." },
+          "region": { "type": "string", "description": "Used when mode = rotating — a country_code from Region tree." },
+          "state": { "type": "string", "description": "Used when mode = rotating — optional; a state proxy_val from Region tree." },
+          "city": { "type": "string", "description": "Used when mode = rotating — optional; a city proxy_val from Region tree." },
           "ipchecker": { "type": "string", "enum": ["ip2location", "ipapi"], "description": "Optional IP lookup service." }
         }
       },
@@ -861,11 +861,24 @@
       "RegionCountry": {
         "type": "object",
         "properties": {
-          "label": { "type": "string" },
-          "value": { "type": "string" },
-          "states": {
+          "name": { "type": "string", "description": "Country name, e.g. United States" },
+          "country_code": { "type": "string", "description": "Country code, e.g. US — use as proxy.region" },
+          "children": {
             "type": "array",
-            "items": { "type": "object", "properties": { "label": { "type": "string" }, "value": { "type": "string" }, "cities": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" }, "value": { "type": "string" } } } } } }
+            "description": "States / provinces (may be absent for countries without sub-regions)",
+            "items": { "$ref": "#/components/schemas/RegionState" }
+          }
+        }
+      },
+      "RegionState": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "State / province name" },
+          "proxy_val": { "type": "string", "description": "Use as proxy.state" },
+          "children": {
+            "type": "array",
+            "description": "Cities (may be absent)",
+            "items": { "type": "object", "properties": { "name": { "type": "string", "description": "City name" }, "proxy_val": { "type": "string", "description": "Use as proxy.city" } } }
           }
         }
       },
