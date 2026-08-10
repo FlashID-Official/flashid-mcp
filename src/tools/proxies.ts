@@ -144,34 +144,47 @@ export function registerProxyTools(server: McpServer, client: LocalApiClient): v
     {
       title: 'List rotating-proxy regions',
       description:
-        'Region tree for rotating (dynamic residential) proxies. Without arguments returns countries only; ' +
-        'pass `country` to get that country\'s full state/city subtree. Use the `value` codes in ' +
-        'create_profile / quick_update_profile proxy.region / state / city.',
+        'Regions for rotating (dynamic residential) proxies. Without arguments returns countries (name + code); ' +
+        'pass `country` to get its states/cities. In create_profile / quick_update_profile use the country `code` ' +
+        'as proxy.region and the state/city `value` as proxy.state / proxy.city.',
       inputSchema: {
         country: z
           .string()
           .optional()
-          .describe('Country code or name; when set, returns its full state/city subtree'),
+          .describe('Country code or name; when set, returns its state/city subtree'),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args) => {
-      const tree = await client.request<
-        Array<{ label?: string; value?: string; states?: unknown[] }>
-      >('GET', '/api/proxies/regions');
+      interface RegionNode {
+        name?: string;
+        country_code?: string;
+        proxy_val?: string;
+        children?: RegionNode[];
+      }
+      const data = await client.request<{ list?: RegionNode[] }>('GET', '/api/proxies/regions');
+      const tree = Array.isArray(data?.list) ? data.list : [];
       if (!args.country) {
-        return tree.map((c) => ({ label: c.label, value: c.value }));
+        return tree.map((c) => ({ name: c.name, code: c.country_code }));
       }
       const wanted = String(args.country).toLowerCase();
       const hit = tree.find(
-        (c) => c.value?.toLowerCase() === wanted || c.label?.toLowerCase() === wanted,
+        (c) => c.country_code?.toLowerCase() === wanted || c.name?.toLowerCase() === wanted,
       );
       if (!hit) {
         throw new ToolError(
           `Country not found: ${args.country}. Call list_proxy_regions without arguments to see valid country codes.`,
         );
       }
-      return hit;
+      return {
+        name: hit.name,
+        code: hit.country_code,
+        states: (hit.children ?? []).map((s) => ({
+          name: s.name,
+          value: s.proxy_val,
+          cities: (s.children ?? []).map((c) => ({ name: c.name, value: c.proxy_val })),
+        })),
+      };
     },
   );
 }

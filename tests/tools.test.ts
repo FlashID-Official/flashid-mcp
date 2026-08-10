@@ -150,20 +150,33 @@ describe('flashid-mcp tools', () => {
   });
 
   test('list_proxy_regions: countries only by default, subtree with country, error when unknown', async () => {
+    // Real Local API shape: BE passthrough {list:[{name, country_code, children:[{name, proxy_val, children}]}]}
     stub.on('GET /api/proxies/regions', {
-      data: [
-        { label: 'United States', value: 'US', states: [{ label: 'California', value: 'CA', cities: [] }] },
-        { label: 'Germany', value: 'DE', states: [] },
-      ],
+      data: {
+        list: [
+          {
+            name: 'United States',
+            country_code: 'US',
+            children: [
+              { name: 'Florida', proxy_val: 'Florida', children: [{ name: 'Miami', proxy_val: 'Miami' }] },
+            ],
+          },
+          { name: 'Germany', country_code: 'DE' },
+        ],
+      },
     });
     const countries = await call('list_proxy_regions');
     expect(JSON.parse(countries.text)).toEqual([
-      { label: 'United States', value: 'US' },
-      { label: 'Germany', value: 'DE' },
+      { name: 'United States', code: 'US' },
+      { name: 'Germany', code: 'DE' },
     ]);
 
     const us = await call('list_proxy_regions', { country: 'us' });
-    expect(JSON.parse(us.text).states).toHaveLength(1);
+    expect(JSON.parse(us.text)).toEqual({
+      name: 'United States',
+      code: 'US',
+      states: [{ name: 'Florida', value: 'Florida', cities: [{ name: 'Miami', value: 'Miami' }] }],
+    });
 
     const missing = await call('list_proxy_regions', { country: 'Atlantis' });
     expect(missing.isError).toBe(true);
