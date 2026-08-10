@@ -1,0 +1,929 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FlashID Local API",
+    "description": "Programmatic access to the FlashID desktop client over a local HTTP service. Every response uses a common envelope and the HTTP status is always 200 — read the body `code` (0 = success) to detect failures.",
+    "version": "1.0.0",
+    "contact": { "name": "FlashID Team" }
+  },
+  "servers": [
+    { "url": "http://127.0.0.1:58931", "description": "Local service (default port 58931)" }
+  ],
+  "security": [{ "ApiKeyHeader": [] }],
+  "tags": [
+    { "name": "System", "description": "Service health and info" },
+    { "name": "Profiles", "description": "Browser profile (environment) management" },
+    { "name": "Browsers", "description": "Open / close browsers and list running ones" },
+    { "name": "Proxies", "description": "Saved proxies and connectivity checks" },
+    { "name": "Folders", "description": "Organize profiles into folders" },
+    { "name": "Trash", "description": "Recycle bin for profiles" }
+  ],
+  "paths": {
+    "/api/system/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Health check",
+        "description": "Check whether the service is up. The only endpoint that does not require an API Key.",
+        "operationId": "healthCheck",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessBase" },
+                    { "type": "object", "properties": { "data": { "type": "object", "properties": { "status": { "type": "string", "example": "ok" }, "timestamp": { "type": "integer", "description": "Server time in epoch milliseconds" } } } } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/info": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Service info",
+        "description": "Return the client version and runtime platform.",
+        "operationId": "getSystemInfo",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessBase" },
+                    { "type": "object", "properties": { "data": { "type": "object", "properties": { "version": { "type": "string", "example": "0.0.54" }, "platform": { "type": "string", "description": "darwin | win32 | linux" }, "arch": { "type": "string", "description": "e.g. x64 | arm64" } } } } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profiles": {
+      "get": {
+        "tags": ["Profiles"],
+        "summary": "List profiles",
+        "description": "List browser profiles with pagination and search.",
+        "operationId": "listProfiles",
+        "parameters": [
+          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "default": 1 } },
+          { "name": "page_size", "in": "query", "required": false, "schema": { "type": "integer", "default": 50 } },
+          { "name": "keyword", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Search keyword" },
+          { "name": "folder_uuid", "in": "query", "required": false, "schema": { "type": "string" }, "description": "A custom folder UUID, or a built-in id: all | starred" },
+          { "name": "sort_by", "in": "query", "required": false, "schema": { "type": "string", "enum": ["profile_name", "created_at", "updated_at"] } },
+          { "name": "sort_order", "in": "query", "required": false, "schema": { "type": "string", "enum": ["asc", "desc"] } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessBase" },
+                    { "type": "object", "properties": { "data": { "type": "object", "properties": { "total": { "type": "integer" }, "page": { "type": "integer" }, "page_size": { "type": "integer" }, "configs": { "type": "array", "items": { "$ref": "#/components/schemas/ProfileListItem" } } } } } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Profiles"],
+        "summary": "Create profile",
+        "description": "Create a browser profile.\n\n**Only `system` is required.** Every other field is optional — omit it and a sensible default is used; omitted `random` / `noise` fingerprint fields (user_agent, webgl, canvas, audio_context, client_rects) are auto-generated.\n\n**Each fingerprint field is `{ \"mode\": ..., <value> }`** — for `manual` mode include the value(s); for `random` / `noise` mode you may omit the value — it's generated automatically.\n\n**`proxy`** (optional) — one of:\n- `{ \"mode\": \"none\" }`\n- `{ \"mode\": \"static\", \"proxy_uuid\": \"…\" }` — bind a saved proxy\n- `{ \"mode\": \"rotating\", \"type\": \"residential\", \"region\": \"…\", \"state\": \"…\", \"city\": \"…\" }`",
+        "operationId": "createProfile",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateProfileRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileMutationResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/profiles/{id}": {
+      "get": {
+        "tags": ["Profiles"],
+        "summary": "Get profile detail",
+        "operationId": "getProfileDetail",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Profile UUID" }],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessBase" },
+                    { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/ProfileDetail" } } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Profiles"],
+        "summary": "Update profile",
+        "description": "Update a profile — a **partial update**: send only the fields you want to change. The body has the **same shape as Create profile** (same fields, same `{ mode, value }` rules).\n\n**Any field you omit keeps its current value** — fingerprint, proxy, name, note, folder, everything. Only the profile id in the path is required; even `system` is optional here (preserved when omitted).\n\n> For a quick change of just name / note / folder / proxy, **Quick update profile** is a lighter alternative.",
+        "operationId": "updateProfile",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Profile UUID" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateProfileRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileMutationResponse" } } }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Profiles"],
+        "summary": "Delete profile",
+        "description": "Move the profile to Trash.",
+        "operationId": "deleteProfile",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Profile UUID" }],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "message": { "type": "string", "example": "Profile deleted" } } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/profiles/quick-update": {
+      "post": {
+        "tags": ["Profiles"],
+        "summary": "Quick update profile",
+        "description": "Partial update of non-fingerprint info only — name / note / folder / proxy. Send `profile_uuid` plus only the fields you want to change; omitted fields stay as they are. To change fingerprint settings use Update profile.",
+        "operationId": "quickUpdateProfile",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuickUpdateRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileMutationResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/profiles/{id}/star": {
+      "post": {
+        "tags": ["Profiles"],
+        "summary": "Toggle star",
+        "operationId": "toggleStar",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Profile UUID" }],
+        "responses": {
+          "200": {
+            "description": "Toggled",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "stars_status": { "type": "integer", "description": "1 = starred, 0 = not", "example": 1 } } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/profiles/fingerprint/options/{type}": {
+      "get": {
+        "tags": ["Profiles"],
+        "summary": "Get fingerprint options",
+        "description": "Return the selectable values for a fingerprint field. For `webgl`, both `system` and `gpu_vendor` query params are required (otherwise 2003).",
+        "operationId": "getFingerprintOptions",
+        "parameters": [
+          { "name": "type", "in": "path", "required": true, "schema": { "type": "string", "enum": ["language", "screen", "timezone", "fonts", "webgl"] } },
+          { "name": "system", "in": "query", "required": false, "schema": { "type": "string", "enum": ["Windows", "Mac OS X"] }, "description": "Optional for fonts; required for webgl" },
+          { "name": "gpu_vendor", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Required for webgl. Windows: intel|amd|nvidia; Mac OS X: intel|apple" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/FingerprintOption" } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/profiles/fingerprint/random": {
+      "post": {
+        "tags": ["Profiles"],
+        "summary": "Generate random fingerprint",
+        "description": "Generate a coherent set of fingerprint values (or only specific fields).",
+        "operationId": "generateRandomFingerprint",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FingerprintRandomRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "additionalProperties": true, "description": "Generated fingerprint values (only requested fields when required_types is provided)" } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/browsers/open": {
+      "post": {
+        "tags": ["Browsers"],
+        "summary": "Open browser",
+        "description": "Launch the browser for a profile. Completes once the browser has finished launching.",
+        "operationId": "openBrowser",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OpenBrowserRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Opened",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/BrowserEndpoint" } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/browsers/close": {
+      "post": {
+        "tags": ["Browsers"],
+        "summary": "Close browsers",
+        "description": "Close one or more running browsers.",
+        "operationId": "closeBrowsers",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CloseBrowserRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Closed",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "ids": { "type": "array", "items": { "type": "string" } } } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/browsers/running": {
+      "get": {
+        "tags": ["Browsers"],
+        "summary": "List running browsers",
+        "operationId": "listRunningBrowsers",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/RunningBrowser" } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/proxies": {
+      "get": {
+        "tags": ["Proxies"],
+        "summary": "List proxies",
+        "operationId": "listProxies",
+        "parameters": [
+          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "default": 1 } },
+          { "name": "page_size", "in": "query", "required": false, "schema": { "type": "integer", "default": 50 } },
+          { "name": "keyword", "in": "query", "required": false, "schema": { "type": "string" } },
+          { "name": "tab", "in": "query", "required": false, "schema": { "type": "string", "enum": ["all", "official", "personal"], "default": "all" }, "description": "Filter by source" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "list": { "type": "array", "items": { "$ref": "#/components/schemas/ProxyListItem" } }, "total": { "type": "integer" } } } } }] } } }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Proxies"],
+        "summary": "Add proxies",
+        "description": "Add one or more proxies. Each proxy needs only `proxy_type` / `proxy_host` / `proxy_port`; `proxy_user` / `proxy_pass` are optional (only for authenticated proxies), as are `refresh_url` / `ipchecker` / `remark`. Duplicates already in your account are detected and skipped.",
+        "operationId": "addProxies",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AddProxiesRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Added",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "added": { "type": "integer" }, "skipped": { "type": "integer" }, "message": { "type": "string" } } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/proxies/tab-counts": {
+      "get": {
+        "tags": ["Proxies"],
+        "summary": "Proxy tab counts",
+        "description": "Return how many proxies fall under each tab.",
+        "operationId": "getProxyTabCounts",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "all": { "type": "integer" }, "official": { "type": "integer" }, "personal": { "type": "integer" }, "datacenter": { "type": "integer" }, "residential_isp": { "type": "integer" }, "imported": { "type": "integer" } } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/proxies/regions": {
+      "get": {
+        "tags": ["Proxies"],
+        "summary": "Region tree",
+        "description": "Country / state / city tree used to pick a region for a rotating proxy.",
+        "operationId": "getRegionTree",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/RegionCountry" } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/proxies/{id}": {
+      "put": {
+        "tags": ["Proxies"],
+        "summary": "Update proxy",
+        "description": "Update a saved proxy. Send only the fields you want to change.",
+        "operationId": "updateProxy",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Proxy id" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateProxyRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "additionalProperties": true, "description": "The updated proxy" } } }] } } }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Proxies"],
+        "summary": "Delete proxy",
+        "operationId": "deleteProxy",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Proxy id" }],
+        "responses": {
+          "200": {
+            "description": "Deleted",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "message": { "type": "string" } } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/proxies/check": {
+      "post": {
+        "tags": ["Proxies"],
+        "summary": "Check a proxy",
+        "description": "Test connectivity of a single proxy and return its detected IP and geo info.",
+        "operationId": "checkProxy",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CheckProxyRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "ip": { "type": "string" }, "ip_data": { "type": "object", "additionalProperties": true } } } } }] } } }
+          }
+        }
+      }
+    },
+    "/api/folders": {
+      "get": {
+        "tags": ["Folders"],
+        "summary": "List folders",
+        "operationId": "listFolders",
+        "parameters": [
+          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "default": 1 } },
+          { "name": "page_size", "in": "query", "required": false, "schema": { "type": "integer", "default": 20 } },
+          { "name": "keyword", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "folders": { "type": "array", "items": { "$ref": "#/components/schemas/FolderItem" } }, "page": { "type": "integer" }, "page_size": { "type": "integer" }, "total_count": { "type": "integer" }, "total_pages": { "type": "integer" } } } } }] } } }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Folders"],
+        "summary": "Create folder",
+        "operationId": "createFolder",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FolderNameRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
+    "/api/folders/{id}": {
+      "put": {
+        "tags": ["Folders"],
+        "summary": "Update folder",
+        "description": "Rename a folder.",
+        "operationId": "updateFolder",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Folder UUID" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FolderNameRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Folders"],
+        "summary": "Delete folder",
+        "operationId": "deleteFolder",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Folder UUID" }],
+        "responses": {
+          "200": { "description": "Deleted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
+    "/api/folders/reorder": {
+      "post": {
+        "tags": ["Folders"],
+        "summary": "Reorder folders",
+        "description": "Move folders relative to one another.",
+        "operationId": "reorderFolders",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ReorderFoldersRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Reordered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
+    "/api/trash": {
+      "get": {
+        "tags": ["Trash"],
+        "summary": "List trashed profiles",
+        "operationId": "listTrash",
+        "parameters": [
+          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "default": 1 } },
+          { "name": "page_size", "in": "query", "required": false, "schema": { "type": "integer", "default": 20 } },
+          { "name": "keyword", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "properties": { "configs": { "type": "array", "items": { "$ref": "#/components/schemas/TrashItem" } }, "total": { "type": "integer" } } } } }] } } }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Trash"],
+        "summary": "Permanently delete profiles",
+        "description": "Permanently delete specific profiles. This cannot be undone.",
+        "operationId": "permanentlyDeleteProfiles",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileIdsRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Deleted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
+    "/api/trash/restore": {
+      "post": {
+        "tags": ["Trash"],
+        "summary": "Restore profiles",
+        "description": "Restore specific profiles from trash.",
+        "operationId": "restoreProfiles",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProfileIdsRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Restored", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
+    "/api/trash/restore-all": {
+      "post": {
+        "tags": ["Trash"],
+        "summary": "Restore all",
+        "description": "Restore every profile in trash.",
+        "operationId": "restoreAllProfiles",
+        "responses": {
+          "200": { "description": "Restored", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
+    "/api/trash/all": {
+      "delete": {
+        "tags": ["Trash"],
+        "summary": "Empty trash",
+        "description": "Permanently delete every profile in trash. This cannot be undone.",
+        "operationId": "emptyTrash",
+        "responses": {
+          "200": { "description": "Emptied", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyHeader": { "type": "apiKey", "in": "header", "name": "X-API-Key", "description": "API Key generated in the FlashID app." }
+    },
+    "schemas": {
+      "SuccessBase": {
+        "type": "object",
+        "required": ["success", "code"],
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "code": { "type": "integer", "example": 0 }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["success", "code"],
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "code": { "type": "integer", "description": "Business error code (non-zero)", "example": 1002 },
+          "message": { "type": "string" }
+        }
+      },
+      "MessageResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuccessBase" },
+          { "type": "object", "properties": { "data": { "type": "object", "properties": { "message": { "type": "string", "example": "success" } } } } }
+        ]
+      },
+      "ProfileMutationResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuccessBase" },
+          { "type": "object", "properties": { "data": { "type": "object", "properties": { "message": { "type": "string", "example": "success" }, "profile_uuid": { "type": "string" } } } } }
+        ]
+      },
+      "ProxyConfigOut": {
+        "type": "object",
+        "description": "Connection snapshot of the bound proxy.",
+        "properties": {
+          "proxy_uuid": { "type": "string", "description": "Bound saved-proxy uuid; \"\" when none (no_proxy / rotating)" },
+          "proxy_type": { "type": "string", "description": "no_proxy when there is no proxy" },
+          "host": { "type": "string" },
+          "port": { "type": "string" },
+          "username": { "type": "string" },
+          "password": { "type": "string" },
+          "ipchecker": { "type": "string" },
+          "ip": { "type": "string" },
+          "ip_country": { "type": "string" },
+          "ip_region": { "type": "string" },
+          "ip_city": { "type": "string" },
+          "refresh_url": { "type": "string" },
+          "proxy_ip_updated_time": { "type": "string" }
+        }
+      },
+      "RotatingProxyOut": {
+        "type": "object",
+        "description": "Present only when proxy_mode = rotating.",
+        "properties": {
+          "traffic_type": { "type": "string", "enum": ["res", "mob"] },
+          "selected_level": { "type": "string", "enum": ["global", "country", "state", "city"] },
+          "region_path_key": { "type": "string" },
+          "country_code": { "type": "string" },
+          "country_name": { "type": "string" },
+          "state_name": { "type": "string" },
+          "state_proxy_val": { "type": "string" },
+          "city_name": { "type": "string" },
+          "city_proxy_val": { "type": "string" }
+        }
+      },
+      "ProfileListItem": {
+        "type": "object",
+        "properties": {
+          "profile_uuid": { "type": "string" },
+          "profile_name": { "type": "string" },
+          "note": { "type": "string" },
+          "stars_status": { "type": "integer", "description": "1 = starred, 0 = not" },
+          "folder_config": { "type": "object", "properties": { "folder_uuid": { "type": "string" }, "folder_name": { "type": "string" } } },
+          "browser_config": { "type": "object", "properties": { "system_os": { "type": "string" }, "system_version": { "type": "string" }, "user_agent": { "type": "string" } } },
+          "proxy_mode": { "type": "string", "enum": ["no_proxy", "static", "rotating"] },
+          "proxy_config": { "$ref": "#/components/schemas/ProxyConfigOut" },
+          "rotating_proxy": { "$ref": "#/components/schemas/RotatingProxyOut" },
+          "browser_lock": { "type": "object", "properties": { "user_name": { "type": "string" }, "user_uuid": { "type": "string" } } },
+          "created_at": { "type": "string", "description": "Epoch seconds (string)" }
+        }
+      },
+      "ProfileDetail": {
+        "type": "object",
+        "properties": {
+          "profile_uuid": { "type": "string" },
+          "profile_name": { "type": "string" },
+          "note": { "type": "string" },
+          "stars_status": { "type": "integer" },
+          "folder_config": { "type": "object", "properties": { "folder_uuid": { "type": "string" }, "folder_name": { "type": "string" } } },
+          "proxy_mode": { "type": "string", "enum": ["no_proxy", "static", "rotating"] },
+          "proxy_config": { "$ref": "#/components/schemas/ProxyConfigOut" },
+          "rotating_proxy": { "$ref": "#/components/schemas/RotatingProxyOut" },
+          "browser_config": { "$ref": "#/components/schemas/BrowserConfigDetail" },
+          "launch_arguments": { "type": "array", "items": { "type": "string" }, "description": "Saved Chromium launch arguments. Empty array if none." },
+          "cookie_data": { "type": "string", "description": "Cookies as a plaintext JSON string (empty if none)" },
+          "created_at": { "type": "string" }
+        }
+      },
+      "BrowserConfigDetail": {
+        "type": "object",
+        "description": "Full fingerprint configuration; each field uses the same shape as the Create body.",
+        "properties": {
+          "system_os": { "type": "string" },
+          "system_version": { "type": "string" },
+          "user_agent": { "type": "object", "properties": { "mode": { "type": "string" }, "user_agent_value": { "type": "string" }, "client_hints": { "type": "object", "additionalProperties": true } } },
+          "webrtc": { "type": "object", "properties": { "mode": { "type": "string" }, "udp_proxy": { "type": "boolean" }, "local_ip": { "type": "string" } } },
+          "timezone": { "type": "object", "properties": { "mode": { "type": "string" }, "timezone_value": { "type": "string" } } },
+          "geo_location": { "type": "object", "properties": { "mode": { "type": "string" }, "latitude": { "type": "string" }, "longitude": { "type": "string" }, "accuracy": { "type": "string" } } },
+          "language": { "type": "object", "properties": { "mode": { "type": "string" }, "language_value": { "type": "string" } } },
+          "webgl_info": { "type": "object", "properties": { "mode": { "type": "string" }, "vendor": { "type": "string" }, "renderer": { "type": "string" }, "gpu_adapterinfo_vendor": { "type": "string" }, "gpu_adapterinfo_architecture": { "type": "string" } } },
+          "webgpu": { "type": "object", "properties": { "mode": { "type": "string" } } },
+          "webgl": { "type": "object", "properties": { "mode": { "type": "string" }, "webgl_value": { "type": "integer" } } },
+          "canvas": { "type": "object", "properties": { "mode": { "type": "string" }, "canvas_value": { "type": "integer" } } },
+          "audio_context": { "type": "object", "properties": { "mode": { "type": "string" }, "audio_context_value": { "type": "integer" } } },
+          "client_rects": { "type": "object", "properties": { "mode": { "type": "string" }, "client_rects_value": { "type": "integer" } } },
+          "speech_voices": { "type": "object", "properties": { "mode": { "type": "string" } } },
+          "screen": { "type": "object", "properties": { "mode": { "type": "string" }, "screen_value": { "type": "string" } } },
+          "fonts": { "type": "object", "properties": { "mode": { "type": "string" }, "fonts_value": { "type": "string" } } },
+          "cpu": { "type": "object", "properties": { "mode": { "type": "string" }, "cpu_value": { "type": "integer" } } },
+          "ram": { "type": "object", "properties": { "mode": { "type": "string" }, "ram_value": { "type": "integer" } } },
+          "media_devices": { "type": "object", "properties": { "mode": { "type": "string" }, "audio_inputs_value": { "type": "string" }, "audio_outputs_value": { "type": "string" }, "video_inputs_value": { "type": "string" } } },
+          "device_name": { "type": "object", "properties": { "mode": { "type": "string" }, "device_name_value": { "type": "string" } } },
+          "mac_address": { "type": "object", "properties": { "mode": { "type": "string" }, "mac_address_value": { "type": "string" } } },
+          "do_not_track": { "type": "object", "properties": { "mode": { "type": "string" } } }
+        }
+      },
+      "ProxyInputNested": {
+        "type": "object",
+        "description": "Proxy config. Optional — omit the whole object for no proxy. When present, the shape depends on `mode`.",
+        "properties": {
+          "mode": { "type": "string", "enum": ["none", "static", "rotating"], "description": "none = no proxy (the default when omitted); static = bind a saved proxy; rotating = dynamic proxy." },
+          "proxy_uuid": { "type": "string", "description": "Required when mode = static — uuid of an existing saved proxy (from List proxies)." },
+          "type": { "type": "string", "enum": ["residential"], "description": "Used when mode = rotating. Only residential is supported (mobile not available yet)." },
+          "region": { "type": "string", "description": "Used when mode = rotating — country/region code from Region tree." },
+          "state": { "type": "string", "description": "Used when mode = rotating — optional sub-region." },
+          "city": { "type": "string", "description": "Used when mode = rotating — optional city." },
+          "ipchecker": { "type": "string", "enum": ["ip2location", "ipapi"], "description": "Optional IP lookup service." }
+        }
+      },
+      "SystemInput": {
+        "type": "object",
+        "required": ["os", "version"],
+        "properties": {
+          "os": { "type": "string", "enum": ["Windows", "Mac OS X"] },
+          "version": { "type": "string", "enum": ["11", "10", "26", "15", "14", "13"], "description": "OS version number. Windows: 11, 10. Mac OS X: 26, 15, 14, 13." }
+        }
+      },
+      "ProfileConfig": {
+        "type": "object",
+        "description": "Shared profile fields. Create marks `system` required; Update requires nothing (omitted field = keep current value).",
+        "properties": {
+          "profile_name": { "type": "string", "description": "Display name. Optional (default empty)." },
+          "note": { "type": "string", "description": "Free-text note. Optional." },
+          "folder_uuid": { "type": "string", "description": "Folder to place the profile in. Optional (default \"0\" = root)." },
+          "cookie": { "type": "string", "description": "Cookies as a plaintext JSON string. Optional (omit for none)." },
+          "launch_arguments": { "type": "array", "items": { "type": "string" }, "description": "Custom Chromium launch arguments. Optional (default empty). Each item is one argument." },
+          "system": { "$ref": "#/components/schemas/SystemInput" },
+          "proxy": { "$ref": "#/components/schemas/ProxyInputNested" },
+          "user_agent": { "type": "object", "description": "User-Agent. Optional — omit to auto-generate (random).", "properties": { "mode": { "type": "string", "enum": ["random", "manual"], "description": "Optional, default random." }, "user_agent_value": { "type": "string", "description": "Required when mode is manual; auto-generated when mode is random." }, "client_hints": { "type": "object", "description": "Required when mode is manual (provide the 4 fields below); auto-generated when mode is random.", "properties": { "architecture": { "type": "string", "description": "CPU architecture, e.g. x86. Required when user_agent mode is manual." }, "platform": { "type": "string", "description": "OS platform, e.g. macOS, Windows. Required when manual." }, "platform_version": { "type": "string", "description": "Platform version, e.g. 26.2.1. Required when manual." }, "ua_full_version": { "type": "string", "description": "Full browser version, e.g. 148.0.7778.179. Required when manual." } } } } },
+          "webrtc": { "type": "object", "description": "WebRTC. mode: off | real | auto | manual (default auto).", "properties": { "mode": { "type": "string", "enum": ["off", "real", "auto", "manual"] }, "udp_proxy": { "type": "boolean", "description": "Used when mode is auto — route UDP via the proxy. Default true." }, "local_ip": { "type": "string", "description": "Required when mode is manual." } } },
+          "timezone": { "type": "object", "description": "Timezone. mode: auto | manual (default auto).", "properties": { "mode": { "type": "string", "enum": ["auto", "manual"] }, "timezone_value": { "type": "string", "description": "Required when mode is manual. Use a value from Get fingerprint options (type=timezone), e.g. Pacific/Honolulu." } } },
+          "geo_location": { "type": "object", "description": "Geolocation. mode: auto | manual (default auto).", "properties": { "mode": { "type": "string", "enum": ["auto", "manual"] }, "latitude": { "type": "string", "description": "Required when mode is manual. Range -90 to 90." }, "longitude": { "type": "string", "description": "Required when mode is manual. Range -180 to 180." }, "accuracy": { "type": "string", "description": "Required when mode is manual. Integer, 0 to 100000 (meters)." } } },
+          "language": { "type": "object", "description": "Language. mode: auto | manual (default auto).", "properties": { "mode": { "type": "string", "enum": ["auto", "manual"] }, "language_value": { "type": "string", "description": "Required when mode is manual. Use a value from Get fingerprint options (type=language), e.g. en-US." } } },
+          "do_not_track": { "type": "object", "description": "Do Not Track. mode: off | on (default off). No value.", "properties": { "mode": { "type": "string", "enum": ["off", "on"] } } },
+          "webgpu": { "type": "object", "description": "WebGPU. mode: off | on (default on). No value.", "properties": { "mode": { "type": "string", "enum": ["off", "on"] } } },
+          "webgl_info": { "type": "object", "description": "WebGL vendor/renderer. mode: real | random | manual (default random).", "properties": { "mode": { "type": "string", "enum": ["real", "random", "manual"] }, "vendor": { "type": "string", "description": "Required when mode is manual; auto-generated when mode is random. Allowed values — Windows: \"Google Inc. (AMD)\" | \"Google Inc. (Intel)\" | \"Google Inc. (NVIDIA)\"; Mac OS X: \"Google Inc. (Apple)\" | \"Google Inc. (Intel Inc.)\"." }, "renderer": { "type": "string", "description": "Required when mode is manual; auto-generated when mode is random. Get valid values from Get fingerprint options (type=webgl, with system + gpu_vendor)." }, "gpu_adapterinfo_vendor": { "type": "string", "description": "Required when mode is manual. GPU vendor key. Windows: intel | amd | nvidia; Mac OS X: intel | apple." }, "gpu_adapterinfo_architecture": { "type": "string", "description": "Required when mode is manual. GPU architecture — returned by Get fingerprint options (type=webgl) alongside the renderer." } } },
+          "webgl": { "type": "object", "description": "WebGL image noise. mode: real | noise (default noise).", "properties": { "mode": { "type": "string", "enum": ["real", "noise"] }, "webgl_value": { "type": "integer", "description": "Integer in -9999 to 9999. Auto-generated when mode is noise (or provide your own)." } } },
+          "canvas": { "type": "object", "description": "Canvas noise. mode: real | noise (default noise).", "properties": { "mode": { "type": "string", "enum": ["real", "noise"] }, "canvas_value": { "type": "integer", "description": "Integer in -9999 to 9999. Auto-generated when mode is noise (or provide your own)." } } },
+          "audio_context": { "type": "object", "description": "AudioContext noise. mode: real | noise (default noise).", "properties": { "mode": { "type": "string", "enum": ["real", "noise"] }, "audio_context_value": { "type": "integer", "description": "Integer in -9999 to 9999. Auto-generated when mode is noise (or provide your own)." } } },
+          "client_rects": { "type": "object", "description": "ClientRects noise. mode: real | noise (default noise).", "properties": { "mode": { "type": "string", "enum": ["real", "noise"] }, "client_rects_value": { "type": "integer", "description": "Integer in -9999 to 9999. Auto-generated when mode is noise (or provide your own)." } } },
+          "speech_voices": { "type": "object", "description": "Speech voices noise. mode: real | noise (default noise). No value.", "properties": { "mode": { "type": "string", "enum": ["real", "noise"] } } },
+          "screen": { "type": "object", "description": "Screen resolution. mode: real | manual (default real).", "properties": { "mode": { "type": "string", "enum": ["real", "manual"] }, "screen_value": { "type": "string", "description": "Required when mode is manual. Use a value from Get fingerprint options (type=screen), e.g. 1920_1080." } } },
+          "fonts": { "type": "object", "description": "Fonts. mode: auto | manual (default auto).", "properties": { "mode": { "type": "string", "enum": ["auto", "manual"] }, "fonts_value": { "type": "string", "description": "Required when mode is manual. Comma-separated font names from Get fingerprint options (type=fonts)." } } },
+          "cpu": { "type": "object", "description": "CPU cores (hardwareConcurrency). mode: real | random | manual (default random).", "properties": { "mode": { "type": "string", "enum": ["real", "random", "manual"] }, "cpu_value": { "type": "integer", "description": "Required when mode is manual; auto-generated when mode is random." } } },
+          "ram": { "type": "object", "description": "Device memory in GB. mode: real | random | manual (default random).", "properties": { "mode": { "type": "string", "enum": ["real", "random", "manual"] }, "ram_value": { "type": "integer", "description": "Required when mode is manual; auto-generated when mode is random." } } },
+          "media_devices": { "type": "object", "description": "Media devices. mode: real | auto | manual (default auto).", "properties": { "mode": { "type": "string", "enum": ["real", "auto", "manual"] }, "audio_inputs_value": { "type": "string", "description": "Required when mode is manual." }, "audio_outputs_value": { "type": "string", "description": "Required when mode is manual." }, "video_inputs_value": { "type": "string", "description": "Required when mode is manual." } } },
+          "device_name": { "type": "object", "description": "Device name. mode: real | random | manual (default random).", "properties": { "mode": { "type": "string", "enum": ["real", "random", "manual"] }, "device_name_value": { "type": "string", "description": "Required when mode is manual; auto-generated when mode is random." } } },
+          "mac_address": { "type": "object", "description": "MAC address. mode: real | random | manual (default random).", "properties": { "mode": { "type": "string", "enum": ["real", "random", "manual"] }, "mac_address_value": { "type": "string", "description": "Required when mode is manual; auto-generated when mode is random." } } }
+        }
+      },
+      "CreateProfileRequest": {
+        "type": "object",
+        "description": "Only `system` is required. Every other field is optional — omitted random/noise fields (user_agent, webgl, canvas, audio_context, client_rects, …) are auto-generated. Each fingerprint field is `{ mode, <value> }`; for manual mode include the value(s).",
+        "required": ["system"],
+        "allOf": [{ "$ref": "#/components/schemas/ProfileConfig" }]
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "description": "Partial update — send only the fields to change; any field omitted keeps its current value. Nothing is required (not even `system`).",
+        "allOf": [{ "$ref": "#/components/schemas/ProfileConfig" }]
+      },
+      "QuickUpdateRequest": {
+        "type": "object",
+        "description": "Partial update of non-fingerprint info. profile_uuid required; send only the fields to change.",
+        "required": ["profile_uuid"],
+        "properties": {
+          "profile_uuid": { "type": "string" },
+          "profile_name": { "type": "string" },
+          "note": { "type": "string" },
+          "folder_uuid": { "type": "string", "description": "\"0\" removes it from its folder (root)" },
+          "proxy": { "$ref": "#/components/schemas/ProxyInputNested" }
+        }
+      },
+      "FingerprintRandomRequest": {
+        "type": "object",
+        "required": ["system_os", "system_version"],
+        "properties": {
+          "system_os": { "type": "string", "enum": ["Windows", "Mac OS X"] },
+          "system_version": { "type": "string", "example": "Windows 11" },
+          "required_types": { "type": "array", "items": { "type": "string", "enum": ["user_agent", "webgl_info", "cpu", "device_memory", "mac_address", "fonts", "device_name", "audio_context", "client_rects", "canvas_id", "webgl_id"] }, "description": "Limit generation to these fields; omit for a full set" },
+          "gpu_adapterinfo_vendor": { "type": "string" }
+        }
+      },
+      "OpenBrowserRequest": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string", "description": "Profile UUID to open" } }
+      },
+      "CloseBrowserRequest": {
+        "type": "object",
+        "required": ["ids"],
+        "properties": { "ids": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Non-empty array of profile UUIDs to close" } }
+      },
+      "BrowserEndpoint": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "ws": { "type": "object", "properties": { "puppeteer": { "type": "string", "nullable": true, "description": "CDP WebSocket endpoint (Puppeteer / Playwright)" }, "selenium": { "type": "string", "nullable": true, "description": "host:port for Selenium" } } },
+          "debug_port": { "type": "integer", "nullable": true }
+        }
+      },
+      "RunningBrowser": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "status": { "type": "string", "example": "running" },
+          "startTime": { "type": "integer", "description": "Epoch milliseconds" },
+          "ws": { "type": "object", "properties": { "puppeteer": { "type": "string", "nullable": true }, "selenium": { "type": "string", "nullable": true } } },
+          "debug_port": { "type": "integer", "nullable": true }
+        }
+      },
+      "ProxyAddItem": {
+        "type": "object",
+        "description": "A proxy to add. Only proxy_type / proxy_host / proxy_port are required; everything else is optional.",
+        "required": ["proxy_type", "proxy_host", "proxy_port"],
+        "properties": {
+          "proxy_type": { "type": "string", "enum": ["http", "https", "socks5"], "description": "Proxy protocol." },
+          "proxy_host": { "type": "string", "description": "Proxy host or IP." },
+          "proxy_port": { "type": "string", "description": "Proxy port (number or string)." },
+          "proxy_user": { "type": "string", "description": "Username — only for authenticated proxies. Omit for IP-whitelisted proxies." },
+          "proxy_pass": { "type": "string", "description": "Password — only for authenticated proxies. Omit if none." },
+          "refresh_url": { "type": "string", "description": "Optional. IP rotation / refresh URL." },
+          "ipchecker": { "type": "string", "enum": ["ip2location", "ipapi"], "description": "Optional. IP lookup service." },
+          "remark": { "type": "string", "description": "Optional. A note or label for the proxy." }
+        }
+      },
+      "AddProxiesRequest": {
+        "type": "object",
+        "required": ["proxies"],
+        "properties": { "proxies": { "type": "array", "minItems": 1, "maxItems": 500, "items": { "$ref": "#/components/schemas/ProxyAddItem" } } }
+      },
+      "UpdateProxyRequest": {
+        "type": "object",
+        "description": "Partial update — send only the fields you want to change. Every field is optional; omitted fields are left unchanged.",
+        "properties": {
+          "proxy_type": { "type": "string", "enum": ["http", "https", "socks5"], "description": "Proxy protocol." },
+          "proxy_host": { "type": "string", "description": "Proxy host or IP." },
+          "proxy_port": { "type": "string", "description": "Proxy port (number or string)." },
+          "proxy_user": { "type": "string", "description": "Username (for authenticated proxies)." },
+          "proxy_pass": { "type": "string", "description": "Password (for authenticated proxies)." },
+          "refresh_url": { "type": "string", "description": "IP rotation / refresh URL." },
+          "ipchecker": { "type": "string", "enum": ["ip2location", "ipapi"], "description": "IP lookup service." },
+          "remark": { "type": "string", "description": "A note or label for the proxy." }
+        }
+      },
+      "CheckProxyRequest": {
+        "type": "object",
+        "required": ["proxy"],
+        "properties": {
+          "proxy": {
+            "type": "object",
+            "required": ["type", "host", "port"],
+            "properties": {
+              "type": { "type": "string", "enum": ["http", "https", "socks5"] },
+              "host": { "type": "string" },
+              "port": { "type": "string", "description": "Port (number or string)" },
+              "username": { "type": "string" },
+              "password": { "type": "string" }
+            }
+          }
+        }
+      },
+      "ProxyListItem": {
+        "type": "object",
+        "properties": {
+          "proxy_uuid": { "type": "string", "description": "Pass as proxy.proxy_uuid when binding a saved proxy" },
+          "source": { "type": "string", "enum": ["official", "personal"] },
+          "proxy_type": { "type": "string", "enum": ["http", "https", "socks5"] },
+          "proxy_host": { "type": "string" },
+          "proxy_port": { "type": "string" },
+          "proxy_user": { "type": "string" },
+          "proxy_pass": { "type": "string" },
+          "refresh_url": { "type": "string" },
+          "remark": { "type": "string" },
+          "profile_count": { "type": "integer" },
+          "proxy_ip": { "type": "string" },
+          "proxy_country": { "type": "string" },
+          "proxy_region": { "type": "string" },
+          "proxy_city": { "type": "string" },
+          "ipchecker": { "type": "string" },
+          "proxy_ip_updated_time": { "type": "integer" },
+          "status": { "type": "string" },
+          "proxy_product_type": { "type": "string" },
+          "expire_at": { "type": "integer", "description": "Epoch seconds, 0 = none" },
+          "auto_renew_enabled": { "type": "boolean" },
+          "created_at": { "type": "integer" },
+          "updated_at": { "type": "integer" }
+        }
+      },
+      "RegionCountry": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "type": "string" },
+          "states": {
+            "type": "array",
+            "items": { "type": "object", "properties": { "label": { "type": "string" }, "value": { "type": "string" }, "cities": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" }, "value": { "type": "string" } } } } } }
+          }
+        }
+      },
+      "FingerprintOption": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "type": "string" },
+          "description": { "type": "string" },
+          "gpu_adapterinfo_vendor": { "type": "string" },
+          "gpu_adapterinfo_architecture": { "type": "string" }
+        }
+      },
+      "FolderItem": {
+        "type": "object",
+        "properties": { "uuid": { "type": "string" }, "name": { "type": "string" } }
+      },
+      "FolderNameRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "type": "string", "description": "Folder name" } }
+      },
+      "ReorderFoldersRequest": {
+        "type": "object",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["uuid", "reference_uuid", "insert_type"],
+              "properties": {
+                "uuid": { "type": "string", "description": "The folder being moved" },
+                "reference_uuid": { "type": "string", "description": "The folder to position it relative to" },
+                "insert_type": { "type": "string", "enum": ["before", "after"] }
+              }
+            }
+          }
+        }
+      },
+      "ProfileIdsRequest": {
+        "type": "object",
+        "required": ["profile_ids"],
+        "properties": { "profile_ids": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Non-empty array of profile UUIDs" } }
+      },
+      "TrashItem": {
+        "type": "object",
+        "properties": {
+          "profile_uuid": { "type": "string" },
+          "basic_config": { "type": "object", "properties": { "profile_name": { "type": "string" }, "note": { "type": "string" } } },
+          "browser_config": { "type": "object", "properties": { "system_os": { "type": "string" } } },
+          "proxy_config": { "type": "object", "additionalProperties": true },
+          "folder_config": { "type": "object", "properties": { "uuid": { "type": "string" }, "folder_name": { "type": "string" } } },
+          "deleted_at": { "type": "string" },
+          "deleted_by": { "type": "object", "properties": { "nickname": { "type": "string" }, "email": { "type": "string" }, "avatar": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}
