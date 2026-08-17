@@ -13,6 +13,7 @@
   "tags": [
     { "name": "System", "description": "Service health and info" },
     { "name": "Profiles", "description": "Browser profile (environment) management" },
+    { "name": "Tags", "description": "Workspace tags and profile-tag associations" },
     { "name": "Browsers", "description": "Open / close browsers and list running ones" },
     { "name": "Proxies", "description": "Saved proxies and connectivity checks" },
     { "name": "Folders", "description": "Organize profiles into folders" },
@@ -58,6 +59,29 @@
                   "allOf": [
                     { "$ref": "#/components/schemas/SuccessBase" },
                     { "type": "object", "properties": { "data": { "type": "object", "properties": { "version": { "type": "string", "example": "0.0.54" }, "platform": { "type": "string", "description": "darwin | win32 | linux" }, "arch": { "type": "string", "description": "e.g. x64 | arm64" } } } } }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/auth-check": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Validate API Key",
+        "description": "Validate the supplied API Key through a minimal authenticated, read-only backend request. No business data is returned.",
+        "operationId": "validateApiKey",
+        "responses": {
+          "200": {
+            "description": "Key valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/SuccessBase" },
+                    { "type": "object", "properties": { "data": { "type": "object", "properties": { "valid": { "type": "boolean", "example": true } } } } }
                   ]
                 }
               }
@@ -198,6 +222,34 @@
         }
       }
     },
+    "/api/profiles/{profileId}/tags/{tagId}": {
+      "put": {
+        "tags": ["Tags"],
+        "summary": "Attach tag to profile",
+        "description": "Associate an existing workspace tag with a browser profile.",
+        "operationId": "attachProfileTag",
+        "parameters": [
+          { "name": "profileId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Profile UUID" },
+          { "name": "tagId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Tag UUID" }
+        ],
+        "responses": {
+          "200": { "description": "Attached", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Tags"],
+        "summary": "Detach tag from profile",
+        "description": "Remove a workspace tag association from a browser profile.",
+        "operationId": "detachProfileTag",
+        "parameters": [
+          { "name": "profileId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Profile UUID" },
+          { "name": "tagId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Tag UUID" }
+        ],
+        "responses": {
+          "200": { "description": "Detached", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      }
+    },
     "/api/profiles/fingerprint/options/{type}": {
       "get": {
         "tags": ["Profiles"],
@@ -232,6 +284,62 @@
             "description": "Success",
             "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/SuccessBase" }, { "type": "object", "properties": { "data": { "type": "object", "additionalProperties": true, "description": "Generated fingerprint values (only requested fields when required_types is provided)" } } }] } } }
           }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "tags": ["Tags"],
+        "summary": "List workspace tags",
+        "description": "List workspace tags with pagination and optional keyword search.",
+        "operationId": "listTags",
+        "parameters": [
+          { "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "page_size", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "default": 20 } },
+          { "name": "keyword", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Success", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TagListResponse" } } } }
+        }
+      },
+      "post": {
+        "tags": ["Tags"],
+        "summary": "Create workspace tag",
+        "operationId": "createTag",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TagMutationRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TagCreateResponse" } } } }
+        }
+      }
+    },
+    "/api/tags/{id}": {
+      "put": {
+        "tags": ["Tags"],
+        "summary": "Update workspace tag",
+        "operationId": "updateTag",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Tag UUID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TagMutationRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Tags"],
+        "summary": "Delete workspace tag",
+        "operationId": "deleteTag",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Tag UUID" }
+        ],
+        "responses": {
+          "200": { "description": "Deleted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
         }
       }
     },
@@ -563,6 +671,34 @@
           { "type": "object", "properties": { "data": { "type": "object", "properties": { "message": { "type": "string", "example": "success" } } } } }
         ]
       },
+      "TagSummary": {
+        "type": "object",
+        "properties": {
+          "tag_uuid": { "type": "string" },
+          "name": { "type": "string" },
+          "color_type": { "type": "integer", "minimum": 1, "maximum": 6 }
+        }
+      },
+      "TagMutationRequest": {
+        "type": "object",
+        "required": ["name", "color_type"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "color_type": { "type": "integer", "minimum": 1, "maximum": 6 }
+        }
+      },
+      "TagCreateResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuccessBase" },
+          { "type": "object", "properties": { "data": { "type": "object", "required": ["tag_uuid", "message"], "properties": { "tag_uuid": { "type": "string" }, "message": { "type": "string", "example": "Create tag successful." } } } } }
+        ]
+      },
+      "TagListResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuccessBase" },
+          { "type": "object", "properties": { "data": { "type": "object", "properties": { "total": { "type": "integer" }, "page": { "type": "integer" }, "page_size": { "type": "integer" }, "tags": { "type": "array", "items": { "$ref": "#/components/schemas/TagSummary" } } } } } }
+        ]
+      },
       "ProfileMutationResponse": {
         "allOf": [
           { "$ref": "#/components/schemas/SuccessBase" },
@@ -616,6 +752,7 @@
           "proxy_config": { "$ref": "#/components/schemas/ProxyConfigOut" },
           "rotating_proxy": { "$ref": "#/components/schemas/RotatingProxyOut" },
           "browser_lock": { "type": "object", "properties": { "user_name": { "type": "string" }, "user_uuid": { "type": "string" } } },
+          "tags": { "type": "array", "items": { "$ref": "#/components/schemas/TagSummary" } },
           "created_at": { "type": "string", "description": "Epoch seconds (string)" }
         }
       },
@@ -633,6 +770,7 @@
           "browser_config": { "$ref": "#/components/schemas/BrowserConfigDetail" },
           "launch_arguments": { "type": "array", "items": { "type": "string" }, "description": "Saved Chromium launch arguments. Empty array if none." },
           "cookie_data": { "type": "string", "description": "Cookies as a plaintext JSON string (empty if none)" },
+          "tags": { "type": "array", "items": { "$ref": "#/components/schemas/TagSummary" } },
           "created_at": { "type": "string" }
         }
       },
@@ -692,6 +830,7 @@
           "profile_name": { "type": "string", "description": "Display name. Optional (default empty)." },
           "note": { "type": "string", "description": "Free-text note. Optional." },
           "folder_uuid": { "type": "string", "description": "Folder to place the profile in. Optional (default \"0\" = root)." },
+          "tag_uuids": { "type": "array", "items": { "type": "string" }, "description": "Workspace tag UUIDs to associate with the profile. Optional." },
           "cookie": { "type": "string", "description": "Cookies as a plaintext JSON string. Optional (omit for none)." },
           "launch_arguments": { "type": "array", "items": { "type": "string" }, "description": "Custom Chromium launch arguments. Optional (default empty). Each item is one argument." },
           "system": { "$ref": "#/components/schemas/SystemInput" },

@@ -2,7 +2,7 @@
 
 [English](./README.md)
 
-[FlashID](https://flashid.app) 客户端的 MCP（Model Context Protocol）服务。让 AI Agent —— Claude Code、Claude Desktop、Cursor 等任意 MCP 客户端 —— 通过自然语言管理你的 FlashID 浏览器环境、代理与分组，并打开/关闭浏览器获取自动化接入端点。
+[FlashID](https://flashid.app) 客户端的 MCP（Model Context Protocol）服务。让 AI Agent —— Claude Code、Claude Desktop、Cursor 等任意 MCP 客户端 —— 通过自然语言管理你的 FlashID 浏览器环境、标签、代理与分组，并打开/关闭浏览器获取自动化接入端点。
 
 ## 前置要求
 
@@ -47,6 +47,7 @@ claude mcp add flashid -e FLASHID_API_KEY=你的API密钥 -- npx -y flashid-mcp
 |---|---|
 | 系统 | `check_connection` |
 | 环境 | `list_profiles` · `get_profile` · `create_profile` · `update_profile` · `quick_update_profile` · `delete_profile` · `star_profile` · `get_fingerprint_options` · `generate_random_fingerprint` |
+| 标签 | `list_tags` · `create_tag` · `update_tag` · `delete_tag` · `attach_profile_tag` · `detach_profile_tag` |
 | 浏览器 | `open_browser` · `close_browser` · `list_running_browsers` |
 | 代理 | `list_proxies` · `add_proxies` · `update_proxy` · `delete_proxy` · `check_proxy` · `list_proxy_regions` |
 | 分组 | `list_folders` · `create_folder` · `update_folder` · `delete_folder` |
@@ -56,7 +57,7 @@ claude mcp add flashid -e FLASHID_API_KEY=你的API密钥 -- npx -y flashid-mcp
 
 > 创建 3 个 Windows 11 环境，命名 shop-1 到 shop-3，绑定我的代理 1.2.3.4:1080，然后打开第一个。
 
-`create_profile` 只有 `system` 是必填的 —— 省略的指纹字段由 FlashID 自动生成一套协调一致的随机指纹。
+`create_profile` 只有 `system` 是必填的 —— 省略的指纹字段由 FlashID 自动生成一套协调一致的随机指纹。可向 `create_profile` / `update_profile` 传入 `tag_uuids`，或使用标签关联/解绑工具独立管理环境标签。
 
 ### 页面自动化
 

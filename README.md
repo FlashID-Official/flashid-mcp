@@ -2,7 +2,7 @@
 
 [中文文档](./README.zh.md)
 
-MCP (Model Context Protocol) server for the [FlashID](https://flashid.app) client. It lets AI agents — Claude Code, Claude Desktop, Cursor and any other MCP client — manage your FlashID browser profiles, proxies and folders, and open/close browsers with automation endpoints, all through natural language.
+MCP (Model Context Protocol) server for the [FlashID](https://flashid.app) client. It lets AI agents — Claude Code, Claude Desktop, Cursor and any other MCP client — manage your FlashID browser profiles, tags, proxies and folders, and open/close browsers with automation endpoints, all through natural language.
 
 ## Requirements
 
@@ -47,6 +47,7 @@ CLI flags `--api-key` / `--port` override the environment.
 |---|---|
 | System | `check_connection` |
 | Profiles | `list_profiles` · `get_profile` · `create_profile` · `update_profile` · `quick_update_profile` · `delete_profile` · `star_profile` · `get_fingerprint_options` · `generate_random_fingerprint` |
+| Tags | `list_tags` · `create_tag` · `update_tag` · `delete_tag` · `attach_profile_tag` · `detach_profile_tag` |
 | Browsers | `open_browser` · `close_browser` · `list_running_browsers` |
 | Proxies | `list_proxies` · `add_proxies` · `update_proxy` · `delete_proxy` · `check_proxy` · `list_proxy_regions` |
 | Folders | `list_folders` · `create_folder` · `update_folder` · `delete_folder` |
@@ -56,7 +57,7 @@ CLI flags `--api-key` / `--port` override the environment.
 
 > Create 3 Windows 11 profiles named shop-1..3, bind my proxy 1.2.3.4:1080 to them, and open the first one.
 
-`create_profile` only requires `system` — omitted fingerprint fields are auto-generated as a coherent random fingerprint by FlashID.
+`create_profile` only requires `system` — omitted fingerprint fields are auto-generated as a coherent random fingerprint by FlashID. Pass `tag_uuids` to `create_profile` / `update_profile`, or use the attach/detach tools to manage profile tags independently.
 
 ### Page automation
 

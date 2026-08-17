@@ -16,6 +16,12 @@ const EXPECTED_TOOLS = [
   'star_profile',
   'get_fingerprint_options',
   'generate_random_fingerprint',
+  'list_tags',
+  'create_tag',
+  'update_tag',
+  'delete_tag',
+  'attach_profile_tag',
+  'detach_profile_tag',
   'open_browser',
   'close_browser',
   'list_running_browsers',
@@ -72,8 +78,12 @@ describe('flashid-mcp tools', () => {
     const { tools } = await mcp.listTools();
     const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
     expect(byName.list_profiles.annotations?.readOnlyHint).toBe(true);
+    expect(byName.list_tags.annotations?.readOnlyHint).toBe(true);
     expect(byName.permanently_delete.annotations?.destructiveHint).toBe(true);
     expect(byName.delete_profile.annotations?.destructiveHint).toBe(true);
+    expect(byName.delete_tag.annotations?.destructiveHint).toBe(true);
+    expect(byName.attach_profile_tag.annotations?.idempotentHint).toBe(true);
+    expect(byName.detach_profile_tag.annotations?.idempotentHint).toBe(true);
     expect(byName.create_profile.annotations?.destructiveHint).toBe(false);
   });
 
@@ -100,6 +110,7 @@ describe('flashid-mcp tools', () => {
     const res = await call('create_profile', {
       system: { os: 'Windows', version: '11' },
       profile_name: 'explicit-name',
+      tag_uuids: ['tag-1', 'tag-2'],
       advanced: {
         profile_name: 'shadowed',
         webrtc: { mode: 'off' },
@@ -108,6 +119,7 @@ describe('flashid-mcp tools', () => {
     expect(res.isError).toBeFalsy();
     const body = stub.lastRequest().body as Record<string, unknown>;
     expect(body.system).toEqual({ os: 'Windows', version: '11' });
+    expect(body.tag_uuids).toEqual(['tag-1', 'tag-2']);
     expect(body.profile_name).toBe('explicit-name');
     expect(body.webrtc).toEqual({ mode: 'off' });
     expect(body.advanced).toBeUndefined();
@@ -219,6 +231,45 @@ describe('flashid-mcp tools', () => {
     expect(res.isError).toBe(true);
     expect(res.text).toContain('FlashID error 1002: Invalid API key');
     expect(res.text).toContain('FLASHID_API_KEY');
+  });
+
+  test('tag tools cover CRUD and profile associations', async () => {
+    stub.on('GET /api/tags', { data: { total: 1, page: 2, page_size: 10, tags: [] } });
+    const listed = await call('list_tags', { page: 2, page_size: 10, keyword: 'work' });
+    expect(listed.isError).toBeFalsy();
+    expect(stub.lastRequest().path).toBe('/api/tags?page=2&page_size=10&keyword=work');
+
+    stub.on('POST /api/tags', { data: { tag_uuid: 'tag-1' } });
+    await call('create_tag', { name: '  Work  ', color_type: 3 });
+    expect(stub.lastRequest().body).toEqual({ name: 'Work', color_type: 3 });
+
+    stub.on('PUT /api/tags/tag-1', { data: { tag_uuid: 'tag-1' } });
+    await call('update_tag', { tag_uuid: 'tag-1', name: 'Edited', color_type: 6 });
+    expect(stub.lastRequest().body).toEqual({ name: 'Edited', color_type: 6 });
+
+    stub.on('PUT /api/profiles/profile-1/tags/tag-1', { data: { message: 'success' } });
+    await call('attach_profile_tag', { profile_uuid: 'profile-1', tag_uuid: 'tag-1' });
+    expect(stub.lastRequest()).toMatchObject({
+      method: 'PUT',
+      path: '/api/profiles/profile-1/tags/tag-1',
+      body: {},
+    });
+
+    stub.on('DELETE /api/profiles/profile-1/tags/tag-1', { data: { message: 'success' } });
+    await call('detach_profile_tag', { profile_uuid: 'profile-1', tag_uuid: 'tag-1' });
+    expect(stub.lastRequest()).toMatchObject({
+      method: 'DELETE',
+      path: '/api/profiles/profile-1/tags/tag-1',
+    });
+
+    stub.on('DELETE /api/tags/tag-1', { data: { message: 'success' } });
+    await call('delete_tag', { tag_uuid: 'tag-1' });
+    expect(stub.lastRequest()).toMatchObject({ method: 'DELETE', path: '/api/tags/tag-1' });
+
+    stub.requests.length = 0;
+    expect((await call('create_tag', { name: '   ', color_type: 1 })).isError).toBe(true);
+    expect((await call('create_tag', { name: 'Invalid', color_type: 7 })).isError).toBe(true);
+    expect(stub.requests).toHaveLength(0);
   });
 
   test('check_connection reports reachable + info', async () => {

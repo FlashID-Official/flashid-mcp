@@ -6,6 +6,7 @@ import { registerProfileTools } from './tools/profiles.js';
 import { registerBrowserTools } from './tools/browsers.js';
 import { registerProxyTools } from './tools/proxies.js';
 import { registerFolderTools } from './tools/folders.js';
+import { registerTagTools } from './tools/tags.js';
 import { registerTrashTools } from './tools/trash.js';
 
 const pkg = createRequire(import.meta.url)('../package.json') as { version: string };
@@ -25,6 +26,7 @@ export function createServer(client: LocalApiClient): McpServer {
 
   registerSystemTools(server, client);
   registerProfileTools(server, client);
+  registerTagTools(server, client);
   registerBrowserTools(server, client);
   registerProxyTools(server, client);
   registerFolderTools(server, client);

@@ -1,7 +1,7 @@
 {
   "$comment": "Maps every Local API operationId (contract/openapi.json) to the MCP tool that covers it. CI fails when an operation is neither mapped nor excluded — update this file whenever the Local API contract changes.",
   "tools": {
-    "check_connection": ["healthCheck", "getSystemInfo"],
+    "check_connection": ["healthCheck", "getSystemInfo", "validateApiKey"],
     "list_profiles": ["listProfiles"],
     "get_profile": ["getProfileDetail"],
     "create_profile": ["createProfile"],
@@ -11,6 +11,12 @@
     "star_profile": ["toggleStar"],
     "get_fingerprint_options": ["getFingerprintOptions"],
     "generate_random_fingerprint": ["generateRandomFingerprint"],
+    "list_tags": ["listTags"],
+    "create_tag": ["createTag"],
+    "update_tag": ["updateTag"],
+    "delete_tag": ["deleteTag"],
+    "attach_profile_tag": ["attachProfileTag"],
+    "detach_profile_tag": ["detachProfileTag"],
     "open_browser": ["openBrowser"],
     "close_browser": ["closeBrowsers"],
     "list_running_browsers": ["listRunningBrowsers"],

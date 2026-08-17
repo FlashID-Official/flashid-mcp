@@ -56,6 +56,10 @@ export const profileBaseShape = {
   profile_name: z.string().optional().describe('Display name'),
   note: z.string().optional().describe('Free-text note'),
   folder_uuid: z.string().optional().describe('Folder to place the profile in ("0" = root)'),
+  tag_uuids: z
+    .array(z.string())
+    .optional()
+    .describe('Workspace tag UUIDs to associate with the profile'),
   cookie: z.string().optional().describe('Cookies as a plaintext JSON string'),
   launch_arguments: z
     .array(z.string())
