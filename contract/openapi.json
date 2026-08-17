@@ -529,7 +529,19 @@
           "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FolderNameRequest" } } }
         },
         "responses": {
-          "200": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MessageResponse" } } } }
+          "200": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FolderCreateResponse" },
+                "example": {
+                  "success": true,
+                  "code": 0,
+                  "data": { "uuid": "019f3bf8-d391-79f7-af28-02b1143452f6" }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1081,6 +1093,24 @@
       "FolderItem": {
         "type": "object",
         "properties": { "uuid": { "type": "string" }, "name": { "type": "string" } }
+      },
+      "FolderCreateResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/SuccessBase" },
+          {
+            "type": "object",
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "type": "object",
+                "required": ["uuid"],
+                "properties": {
+                  "uuid": { "type": "string", "description": "UUID of the created folder" }
+                }
+              }
+            }
+          }
+        ]
       },
       "FolderNameRequest": {
         "type": "object",

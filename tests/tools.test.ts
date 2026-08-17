@@ -146,6 +146,20 @@ describe('flashid-mcp tools', () => {
     expect(stub.lastRequest().body).toEqual({ ids: ['a', 'b'] });
   });
 
+  test('create_folder passes through the created folder UUID', async () => {
+    stub.on('POST /api/folders', { data: { uuid: 'folder-1' } });
+
+    const res = await call('create_folder', { name: 'Work' });
+
+    expect(res.isError).toBeFalsy();
+    expect(stub.lastRequest()).toMatchObject({
+      method: 'POST',
+      path: '/api/folders',
+      body: { name: 'Work' },
+    });
+    expect(JSON.parse(res.text)).toEqual({ uuid: 'folder-1' });
+  });
+
   test('add_proxies stringifies numeric ports', async () => {
     stub.on('POST /api/proxies', { data: { added: 1, skipped: 0 } });
     await call('add_proxies', { proxies: [{ proxy_type: 'socks5', proxy_host: '1.2.3.4', proxy_port: 1080 }] });
