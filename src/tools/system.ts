@@ -22,6 +22,13 @@ export function registerSystemTools(server: McpServer, client: LocalApiClient): 
       // Throws ConnectionError (with setup guidance) when the client is not reachable.
       await client.request('GET', '/api/system/health');
       result.reachable = true;
+
+      // Health only proves that the desktop client is reachable. Validate the
+      // configured key through a minimal authenticated request so an invalid or
+      // expired key cannot be reported as a successful connection.
+      await client.request('GET', '/api/system/auth-check');
+      result.api_key_valid = true;
+
       try {
         const info = await client.request<Record<string, unknown>>('GET', '/api/system/info');
         Object.assign(result, info);

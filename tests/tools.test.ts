@@ -223,12 +223,62 @@ describe('flashid-mcp tools', () => {
 
   test('check_connection reports reachable + info', async () => {
     stub.on('GET /api/system/health', { data: { status: 'ok' } });
+    stub.on('GET /api/system/auth-check', { data: { valid: true } });
     stub.on('GET /api/system/info', { data: { version: '0.0.62', platform: 'darwin', arch: 'arm64' } });
     const res = await call('check_connection');
     const parsed = JSON.parse(res.text);
     expect(parsed.reachable).toBe(true);
     expect(parsed.api_key_configured).toBe(true);
+    expect(parsed.api_key_valid).toBe(true);
     expect(parsed.version).toBe('0.0.62');
+    expect(stub.requests.map((request) => request.path)).toEqual([
+      '/api/system/health',
+      '/api/system/auth-check',
+      '/api/system/info',
+    ]);
+  });
+
+  test('check_connection rejects an invalid API key', async () => {
+    stub.on('GET /api/system/health', { data: { status: 'ok' } });
+    stub.on('GET /api/system/auth-check', { code: 1002, message: 'API key is invalid or expired' });
+
+    const res = await call('check_connection');
+
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain('FlashID error 1002: API key is invalid or expired');
+    expect(res.text).toContain('FLASHID_API_KEY');
+    expect(stub.requests.map((request) => request.path)).toEqual([
+      '/api/system/health',
+      '/api/system/auth-check',
+    ]);
+  });
+
+  test('check_connection reports a missing API key', async () => {
+    const noKeyStub = new LocalApiStub();
+    const baseUrl = await noKeyStub.start();
+    noKeyStub.on('GET /api/system/health', { data: { status: 'ok' } });
+    noKeyStub.on('GET /api/system/auth-check', { code: 1001, message: 'Missing X-API-Key' });
+    const server = createServer(new LocalApiClient({ apiKey: undefined, baseUrl }));
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const noKeyMcp = new Client({ name: 'no-key-test', version: '0.0.0' });
+
+    try {
+      await Promise.all([server.connect(serverTransport), noKeyMcp.connect(clientTransport)]);
+      const res = (await noKeyMcp.callTool({ name: 'check_connection', arguments: {} })) as {
+        isError?: boolean;
+        content: Array<{ text: string }>;
+      };
+      expect(res.isError).toBe(true);
+      expect(res.content[0].text).toContain('FlashID error 1001: Missing X-API-Key');
+      expect(res.content[0].text).toContain('FLASHID_API_KEY');
+      expect(noKeyStub.requests.map((request) => request.path)).toEqual([
+        '/api/system/health',
+        '/api/system/auth-check',
+      ]);
+    } finally {
+      await noKeyMcp.close();
+      await noKeyStub.stop();
+    }
   });
 
   test('check_connection surfaces setup guidance when client is unreachable', async () => {

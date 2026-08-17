@@ -36,7 +36,7 @@ claude mcp add flashid -e FLASHID_API_KEY=your-api-key -- npx -y flashid-mcp
 
 | Variable | Default | Description |
 |---|---|---|
-| `FLASHID_API_KEY` | — | Your FlashID API key (required for all tools except `check_connection`) |
+| `FLASHID_API_KEY` | — | Your FlashID API key (required for authenticated connection checks and all business tools) |
 | `FLASHID_API_PORT` | `58931` | Port of the FlashID Local API, if you changed it in Settings |
 
 CLI flags `--api-key` / `--port` override the environment.
@@ -70,7 +70,7 @@ Hand `ws.puppeteer` to Playwright/Puppeteer (`puppeteer.connect({ browserWSEndpo
 
 ## Troubleshooting
 
-Run the `check_connection` tool first — it tells you whether the FlashID app is reachable and whether the API key is configured. Full API reference: [docs.flashid.app](https://docs.flashid.app).
+Run the `check_connection` tool first — it verifies that the FlashID app is reachable and that the configured API key is valid. Full API reference: [docs.flashid.app](https://docs.flashid.app).
 
 ## Development
 

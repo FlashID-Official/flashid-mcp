@@ -36,7 +36,7 @@ claude mcp add flashid -e FLASHID_API_KEY=你的API密钥 -- npx -y flashid-mcp
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `FLASHID_API_KEY` | — | FlashID API Key（除 `check_connection` 外所有工具都需要） |
+| `FLASHID_API_KEY` | — | FlashID API Key（鉴权连接检查和所有业务工具都需要） |
 | `FLASHID_API_PORT` | `58931` | Local API 端口（如果你在设置里改过） |
 
 命令行参数 `--api-key` / `--port` 优先于环境变量。
@@ -70,7 +70,7 @@ claude mcp add flashid -e FLASHID_API_KEY=你的API密钥 -- npx -y flashid-mcp
 
 ## 排障
 
-先调用 `check_connection` 工具 —— 它会告诉你 FlashID 客户端是否可达、API Key 是否已配置。完整 API 文档：[docs.flashid.app](https://docs.flashid.app)。
+先调用 `check_connection` 工具 —— 它会验证 FlashID 客户端是否可达、配置的 API Key 是否有效。完整 API 文档：[docs.flashid.app](https://docs.flashid.app)。
 
 ## 开发
 
