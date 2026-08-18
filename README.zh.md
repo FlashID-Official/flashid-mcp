@@ -71,7 +71,7 @@ claude mcp add flashid -e FLASHID_API_KEY=你的API密钥 -- npx -y flashid-mcp
 
 ## 排障
 
-先调用 `check_connection` 工具 —— 它会验证 FlashID 客户端是否可达、配置的 API Key 是否有效。完整 API 文档：[docs.flashid.app](https://docs.flashid.app)。
+先调用 `check_connection` 工具 —— 它会验证 FlashID 客户端是否可达、配置的 API Key 是否有效。完整 API 文档：[www.flashid.net/api-reference](https://www.flashid.net/api-reference)。
 
 ## 开发
 

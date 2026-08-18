@@ -71,7 +71,7 @@ Hand `ws.puppeteer` to Playwright/Puppeteer (`puppeteer.connect({ browserWSEndpo
 
 ## Troubleshooting
 
-Run the `check_connection` tool first — it verifies that the FlashID app is reachable and that the configured API key is valid. Full API reference: [docs.flashid.app](https://docs.flashid.app).
+Run the `check_connection` tool first — it verifies that the FlashID app is reachable and that the configured API key is valid. Full API reference: [www.flashid.net/api-reference](https://www.flashid.net/api-reference).
 
 ## Development
 
