@@ -57,7 +57,7 @@ CLI flags `--api-key` / `--port` override the environment.
 
 > Create 3 Windows 11 profiles named shop-1..3, bind my proxy 1.2.3.4:1080 to them, and open the first one.
 
-`create_profile` only requires `system` — omitted fingerprint fields are auto-generated as a coherent random fingerprint by FlashID. Pass `tag_uuids` to `create_profile` / `update_profile`, or use the attach/detach tools to manage profile tags independently.
+`create_profile` only requires `system` — omitted fingerprint fields are auto-generated as a coherent random fingerprint by FlashID. Pass `tag_uuids` to `create_profile` / `update_profile`, or use the attach/detach tools to manage profile tags independently. For a rotating residential proxy, set `proxy.session_sticky_ttl` to `30`, `60`, `90`, or `120`; omit it on create for the default 30 minutes, or on update to preserve the current duration.
 
 ### Page automation
 

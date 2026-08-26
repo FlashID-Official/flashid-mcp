@@ -123,7 +123,7 @@
       "post": {
         "tags": ["Profiles"],
         "summary": "Create profile",
-        "description": "Create a browser profile.\n\n**Only `system` is required.** Every other field is optional — omit it and a sensible default is used; omitted `random` / `noise` fingerprint fields (user_agent, webgl, canvas, audio_context, client_rects) are auto-generated.\n\n**Each fingerprint field is `{ \"mode\": ..., <value> }`** — for `manual` mode include the value(s); for `random` / `noise` mode you may omit the value — it's generated automatically.\n\n**`proxy`** (optional) — one of:\n- `{ \"mode\": \"none\" }`\n- `{ \"mode\": \"static\", \"proxy_uuid\": \"…\" }` — bind a saved proxy\n- `{ \"mode\": \"rotating\", \"type\": \"residential\", \"region\": \"…\", \"state\": \"…\", \"city\": \"…\" }`",
+        "description": "Create a browser profile.\n\n**Only `system` is required.** Every other field is optional — omit it and a sensible default is used; omitted `random` / `noise` fingerprint fields (user_agent, webgl, canvas, audio_context, client_rects) are auto-generated.\n\n**Each fingerprint field is `{ \"mode\": ..., <value> }`** — for `manual` mode include the value(s); for `random` / `noise` mode you may omit the value — it's generated automatically.\n\n**`proxy`** (optional) — one of:\n- `{ \"mode\": \"none\" }`\n- `{ \"mode\": \"static\", \"proxy_uuid\": \"…\" }` — bind a saved proxy\n- `{ \"mode\": \"rotating\", \"type\": \"residential\", \"region\": \"…\", \"state\": \"…\", \"city\": \"…\", \"session_sticky_ttl\": 60 }`\n\nFor a rotating residential proxy, `session_sticky_ttl` accepts `30`, `60`, `90`, or `120` minutes. Omit it on create to use the default 30-minute sticky session. Request-based rotation is not available for Profiles.",
         "operationId": "createProfile",
         "requestBody": {
           "required": true,
@@ -162,7 +162,7 @@
       "put": {
         "tags": ["Profiles"],
         "summary": "Update profile",
-        "description": "Update a profile — a **partial update**: send only the fields you want to change. The body has the **same shape as Create profile** (same fields, same `{ mode, value }` rules).\n\n**Any field you omit keeps its current value** — fingerprint, proxy, name, note, folder, everything. Only the profile id in the path is required; even `system` is optional here (preserved when omitted).\n\n> For a quick change of just name / note / folder / proxy, **Quick update profile** is a lighter alternative.",
+        "description": "Update a profile — a **partial update**: send only the fields you want to change. The body has the **same shape as Create profile** (same fields, same `{ mode, value }` rules).\n\n**Any field you omit keeps its current value** — fingerprint, proxy, name, note, folder, everything. Only the profile id in the path is required; even `system` is optional here (preserved when omitted). When sending a rotating residential `proxy`, omit `session_sticky_ttl` to preserve its current sticky duration.\n\n> For a quick change of just name / note / folder / proxy, **Quick update profile** is a lighter alternative.",
         "operationId": "updateProfile",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Profile UUID" }],
         "requestBody": {
@@ -194,7 +194,7 @@
       "post": {
         "tags": ["Profiles"],
         "summary": "Quick update profile",
-        "description": "Partial update of non-fingerprint info only — name / note / folder / proxy. Send `profile_uuid` plus only the fields you want to change; omitted fields stay as they are. To change fingerprint settings use Update profile.",
+        "description": "Partial update of non-fingerprint info only — name / note / folder / proxy. Send `profile_uuid` plus only the fields you want to change; omitted fields stay as they are. For a rotating residential proxy, omit `session_sticky_ttl` to preserve its current sticky duration. To change fingerprint settings use Update profile.",
         "operationId": "quickUpdateProfile",
         "requestBody": {
           "required": true,
@@ -795,7 +795,8 @@
           "state_name": { "type": "string" },
           "state_proxy_val": { "type": "string" },
           "city_name": { "type": "string" },
-          "city_proxy_val": { "type": "string" }
+          "city_proxy_val": { "type": "string" },
+          "session_sticky_ttl": { "type": "integer", "enum": [30, 60, 90, 120], "description": "Sticky session duration in minutes. Present for residential rotating proxies; historical profiles without a saved value are returned as 30." }
         }
       },
       "ProfileListItem": {
@@ -871,6 +872,7 @@
           "region": { "type": "string", "description": "Used when mode = rotating — a country_code from Region tree." },
           "state": { "type": "string", "description": "Used when mode = rotating — optional; a state proxy_val from Region tree." },
           "city": { "type": "string", "description": "Used when mode = rotating — optional; a city proxy_val from Region tree." },
+          "session_sticky_ttl": { "type": "integer", "enum": [30, 60, 90, 120], "example": 60, "description": "Used only for a rotating residential proxy. Sticky session duration in minutes. Omit on create for the default 30 minutes; omit on update to preserve the current value. Other values return error code 2002. Request-based rotation is not supported for Profiles." },
           "ipchecker": { "type": "string", "enum": ["ip2location", "ipapi"], "description": "Optional IP lookup service." }
         }
       },

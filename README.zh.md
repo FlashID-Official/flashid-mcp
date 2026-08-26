@@ -57,7 +57,7 @@ claude mcp add flashid -e FLASHID_API_KEY=你的API密钥 -- npx -y flashid-mcp
 
 > 创建 3 个 Windows 11 环境，命名 shop-1 到 shop-3，绑定我的代理 1.2.3.4:1080，然后打开第一个。
 
-`create_profile` 只有 `system` 是必填的 —— 省略的指纹字段由 FlashID 自动生成一套协调一致的随机指纹。可向 `create_profile` / `update_profile` 传入 `tag_uuids`，或使用标签关联/解绑工具独立管理环境标签。
+`create_profile` 只有 `system` 是必填的 —— 省略的指纹字段由 FlashID 自动生成一套协调一致的随机指纹。可向 `create_profile` / `update_profile` 传入 `tag_uuids`，或使用标签关联/解绑工具独立管理环境标签。住宅动态代理可通过 `proxy.session_sticky_ttl` 设置 `30`、`60`、`90` 或 `120` 分钟；创建时省略则默认 30 分钟，更新时省略则保留当前时长。
 
 ### 页面自动化
 

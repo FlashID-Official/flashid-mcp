@@ -72,6 +72,7 @@ export function registerProfileTools(server: McpServer, client: LocalApiClient):
         'Create a browser profile. Only `system` is required — everything else has sensible defaults and ' +
         'omitted fingerprint fields are auto-generated as a coherent random fingerprint. ' +
         'Bind a proxy via `proxy` (static = saved proxy from list_proxies; rotating = dynamic residential). ' +
+        'For rotating residential, session_sticky_ttl accepts 30/60/90/120 and defaults to 30 when omitted. ' +
         'Fine-grained fingerprint control goes in `advanced`. Returns the new profile_uuid.',
       inputSchema: {
         system: systemInput,
@@ -115,7 +116,8 @@ export function registerProfileTools(server: McpServer, client: LocalApiClient):
       title: 'Quick update profile',
       description:
         'Lightweight partial update of non-fingerprint info: name, note, folder and/or proxy. ' +
-        'Send only the fields to change. folder_uuid "0" moves the profile out of its folder (root).',
+        'Send only the fields to change; omit proxy.session_sticky_ttl to preserve its current duration. ' +
+        'folder_uuid "0" moves the profile out of its folder (root).',
       inputSchema: {
         profile_uuid: z.string().describe('Profile UUID'),
         profile_name: z.string().optional(),

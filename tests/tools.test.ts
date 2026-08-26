@@ -111,6 +111,7 @@ describe('flashid-mcp tools', () => {
       system: { os: 'Windows', version: '11' },
       profile_name: 'explicit-name',
       tag_uuids: ['tag-1', 'tag-2'],
+      proxy: { mode: 'rotating', type: 'residential', session_sticky_ttl: 120 },
       advanced: {
         profile_name: 'shadowed',
         webrtc: { mode: 'off' },
@@ -121,6 +122,11 @@ describe('flashid-mcp tools', () => {
     expect(body.system).toEqual({ os: 'Windows', version: '11' });
     expect(body.tag_uuids).toEqual(['tag-1', 'tag-2']);
     expect(body.profile_name).toBe('explicit-name');
+    expect(body.proxy).toEqual({
+      mode: 'rotating',
+      type: 'residential',
+      session_sticky_ttl: 120,
+    });
     expect(body.webrtc).toEqual({ mode: 'off' });
     expect(body.advanced).toBeUndefined();
   });
@@ -131,6 +137,31 @@ describe('flashid-mcp tools', () => {
     const req = stub.lastRequest();
     expect(req.path).toBe('/api/profiles/u-9');
     expect(req.body).toEqual({ note: 'hi' });
+  });
+
+  test('quick_update_profile passes valid rotating Session TTL and rejects invalid usage locally', async () => {
+    stub.on('POST /api/profiles/quick-update', { data: { message: 'success', profile_uuid: 'u-9' } });
+
+    const valid = await call('quick_update_profile', {
+      profile_uuid: 'u-9',
+      proxy: { mode: 'rotating', type: 'residential', session_sticky_ttl: 60 },
+    });
+    expect(valid.isError).toBeFalsy();
+    expect(stub.lastRequest().body).toEqual({
+      profile_uuid: 'u-9',
+      proxy: { mode: 'rotating', type: 'residential', session_sticky_ttl: 60 },
+    });
+
+    stub.requests.length = 0;
+    expect((await call('quick_update_profile', {
+      profile_uuid: 'u-9',
+      proxy: { mode: 'rotating', type: 'residential', session_sticky_ttl: 45 },
+    })).isError).toBe(true);
+    expect((await call('quick_update_profile', {
+      profile_uuid: 'u-9',
+      proxy: { mode: 'none', session_sticky_ttl: 60 },
+    })).isError).toBe(true);
+    expect(stub.requests).toHaveLength(0);
   });
 
   test('open_browser maps profile_uuid → body.id', async () => {

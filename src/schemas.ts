@@ -32,7 +32,23 @@ export const proxyInput = z
       .describe('mode=rotating — country/region code from list_proxy_regions'),
     state: z.string().optional().describe('mode=rotating — optional sub-region'),
     city: z.string().optional().describe('mode=rotating — optional city'),
+    session_sticky_ttl: z
+      .union([z.literal(30), z.literal(60), z.literal(90), z.literal(120)])
+      .optional()
+      .describe(
+        'mode=rotating residential only — sticky session duration in minutes. ' +
+          'Omit on create for the default 30 minutes; omit on update to preserve the current value',
+      ),
     ipchecker: z.enum(['ip2location', 'ipapi']).optional().describe('Optional IP lookup service'),
+  })
+  .superRefine((proxy, ctx) => {
+    if (proxy.session_sticky_ttl !== undefined && proxy.mode !== 'rotating') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['session_sticky_ttl'],
+        message: 'session_sticky_ttl is only supported when mode=rotating',
+      });
+    }
   })
   .describe('Proxy binding. Omit entirely for no proxy');
 
