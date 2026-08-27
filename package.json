@@ -1,6 +1,6 @@
 {
   "name": "flashid-mcp",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "MCP server for the FlashID client — let AI agents manage browser profiles, tags, proxies, folders and running browsers through the FlashID Local API",
   "keywords": [
     "mcp",
