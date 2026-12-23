@@ -19,14 +19,26 @@ export function registerBrowserTools(server: McpServer, client: LocalApiClient):
         'Usually takes a few seconds; the first launch can take minutes while the browser kernel downloads.',
       inputSchema: {
         profile_uuid: z.string().describe('Profile UUID to open'),
+        last_opened_tabs: z
+          .union([z.literal(0), z.literal(1)])
+          .optional()
+          .describe(
+            'Whether to restore previously opened tabs on launch: 1 = restore (default when omitted), ' +
+              '0 = do not restore (opens about:blank unless a startup URL is provided and preserves saved historical tabs on close)',
+          ),
       },
       annotations: { destructiveHint: false, openWorldHint: false },
     },
-    (args) =>
-      client.request('POST', '/api/browsers/open', {
-        body: { id: args.profile_uuid },
+    (args) => {
+      const body: Record<string, unknown> = { id: args.profile_uuid };
+      if (args.last_opened_tabs !== undefined) {
+        body.last_opened_tabs = args.last_opened_tabs;
+      }
+      return client.request('POST', '/api/browsers/open', {
+        body,
         timeoutMs: OPEN_TIMEOUT_MS,
-      }),
+      });
+    },
   );
 
   defineTool(

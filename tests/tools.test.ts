@@ -164,11 +164,25 @@ describe('flashid-mcp tools', () => {
     expect(stub.requests).toHaveLength(0);
   });
 
-  test('open_browser maps profile_uuid → body.id', async () => {
+  test('open_browser maps profile_uuid → body.id and forwards optional last_opened_tabs', async () => {
     stub.on('POST /api/browsers/open', { data: { id: 'u-1', ws: { puppeteer: 'ws://x' }, debug_port: 9222 } });
     const res = await call('open_browser', { profile_uuid: 'u-1' });
     expect(stub.lastRequest().body).toEqual({ id: 'u-1' });
     expect(JSON.parse(res.text).ws.puppeteer).toBe('ws://x');
+
+    for (const flag of [0, 1] as const) {
+      stub.requests.length = 0;
+      const r = await call('open_browser', { profile_uuid: 'u-1', last_opened_tabs: flag });
+      expect(r.isError).toBeFalsy();
+      expect(stub.lastRequest().body).toEqual({ id: 'u-1', last_opened_tabs: flag });
+    }
+
+    for (const bad of [false, '0', 2]) {
+      stub.requests.length = 0;
+      const r = await call('open_browser', { profile_uuid: 'u-1', last_opened_tabs: bad });
+      expect(r.isError).toBe(true);
+      expect(stub.requests).toHaveLength(0);
+    }
   });
 
   test('close_browser maps profile_uuids → body.ids', async () => {

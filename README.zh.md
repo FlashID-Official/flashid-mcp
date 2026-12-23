@@ -61,7 +61,7 @@ claude mcp add flashid -e FLASHID_API_KEY=你的API密钥 -- npx -y flashid-mcp
 
 ### 页面自动化
 
-`open_browser` 返回 CDP 自动化端点：
+`open_browser` 返回 CDP 自动化端点（可传 `last_opened_tabs: 0` 跳过恢复上次历史页签、默认打开 `about:blank` 且退出时保留原历史页签；默认为 `1`）：
 
 ```json
 { "id": "…", "ws": { "puppeteer": "ws://127.0.0.1:9222/devtools/browser/…", "selenium": "127.0.0.1:9222" }, "debug_port": 9222 }

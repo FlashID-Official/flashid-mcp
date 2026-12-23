@@ -61,7 +61,7 @@ CLI flags `--api-key` / `--port` override the environment.
 
 ### Page automation
 
-`open_browser` returns CDP automation endpoints:
+`open_browser` returns CDP automation endpoints (pass `last_opened_tabs: 0` to skip restoring previous tabs and open `about:blank` while preserving saved tabs on close; defaults to `1`):
 
 ```json
 { "id": "…", "ws": { "puppeteer": "ws://127.0.0.1:9222/devtools/browser/…", "selenium": "127.0.0.1:9222" }, "debug_port": 9222 }
