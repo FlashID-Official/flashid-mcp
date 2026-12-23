@@ -24,7 +24,7 @@ export function registerBrowserTools(server: McpServer, client: LocalApiClient):
           .optional()
           .describe(
             'Whether to restore previously opened tabs on launch: 1 = restore (default when omitted), ' +
-              '0 = do not restore (opens about:blank unless a startup URL is provided and preserves saved historical tabs on close)',
+              '0 = do not restore (opens about:blank unless a startup URL is configured and preserves saved historical tabs on close)',
           ),
       },
       annotations: { destructiveHint: false, openWorldHint: false },

@@ -346,7 +346,7 @@
       "post": {
         "tags": ["Browsers"],
         "summary": "Open browser",
-        "description": "Launch the browser for a profile. Completes once the browser has finished launching.\n\nOptional `last_opened_tabs` accepts numeric `0` or `1` only (defaults to `1` when omitted): `1` restores previously opened tabs; `0` skips restoring previous tabs, opens `about:blank` unless a startup URL is provided, and preserves saved historical tabs on close.",
+        "description": "Launch the browser for a profile. Completes once the browser has finished launching.\n\nOptional `last_opened_tabs` accepts numeric `0` or `1` only (defaults to `1` when omitted): `1` restores previously opened tabs; `0` skips restoring previous tabs, opens `about:blank` unless a startup URL is configured, and preserves saved historical tabs on close.",
         "operationId": "openBrowser",
         "requestBody": {
           "required": true,
@@ -960,7 +960,7 @@
             "type": "integer",
             "enum": [0, 1],
             "default": 1,
-            "description": "Whether to restore previously opened tabs on launch. 1 = restore (default), 0 = do not restore (opens about:blank unless a startup URL is provided and preserves saved historical tabs on close). Only numeric 0 or 1 is accepted.",
+            "description": "Whether to restore previously opened tabs on launch. 1 = restore (default), 0 = do not restore (opens about:blank unless a startup URL is configured and preserves saved historical tabs on close). Only numeric 0 or 1 is accepted.",
             "example": 0
           }
         }
